@@ -8,3 +8,9 @@ main{width:min(740px,92%);margin:48px auto;background:white;border:1px solid #ef
 .login button{width:100%;justify-content:center}
 .login a{color:#8c350c}
 [role=alert]{color:#932210;font-weight:600}
+
+.birth{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:12px;align-items:end}
+.birth label{min-width:0}
+.birth input[type=date]{padding:0 8px}
+.birth input[readonly]{background:#fff5e6;border-color:#efd7b6;font-weight:bold;color:#733408;text-align:center}
+@media(max-width:360px){.birth{grid-template-columns:minmax(0,1fr) 82px;gap:6px}.birth input[type=date]{font-size:14px;padding:0 4px}}

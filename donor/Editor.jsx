@@ -1,8 +1,8 @@
-import {api,failure} from './api'
+import {api,failure,ageOn,indiaDate} from './api'
 import {Save,RotateCcw,Download} from "lucide-react"
 import React,{useState,useEffect} from 'react'
 import {bases,defaults,paint,picture,download} from './receipt'
-const sample={name:'अनया पाटील',age:'30',city:'रावेर',district:'जळगाव',state:'महाराष्ट्र',gender:'1',phone:'9000000000',email:'anaya@example.org',before:'2',urgent:'1'}
+const sample={name:'अनया पाटील',dateOfBirth:'1996-05-18',city:'रावेर',district:'जळगाव',state:'महाराष्ट्र',gender:'1',phone:'9000000000',email:'anaya@example.org',before:'2',urgent:'1'}
 export default function Editor({t}){
  const [o,set]=useState(defaults),[page,turn]=useState(0),[images,render]=useState([]),[status,note]=useState(''),[valid,ready]=useState(false)
  const [loaded,load]=useState(false),[saving,wait]=useState(false)
@@ -13,7 +13,7 @@ export default function Editor({t}){
   catch(e){note(failure(e,t))}finally{wait(false)}
  }
  const update=(key,value)=>{set({...o,[key]:value});note('')}
- const labels=t(['Name','Date','Age','Gender','Blood group','Mobile','Email','City','District','State','Past donation','Last donation date','Emergency availability'],['नाव','दिनांक','वय','लिंग','रक्तगट','मोबाईल','ईमेल','शहर','जिल्हा','राज्य','पूर्वीचे रक्तदान','शेवटचे रक्तदान','आपत्कालीन उपलब्धता'])
+ const labels=t(['Name','Date','Age','Gender','Blood group','Mobile','Email','City','District','State','Past donation','Date of birth','Emergency availability'],['नाव','दिनांक','वय','लिंग','रक्तगट','मोबाईल','ईमेल','शहर','जिल्हा','राज्य','पूर्वीचे रक्तदान','जन्मतारीख','आपत्कालीन उपलब्धता'])
  useEffect(()=>{
   let stale=false
   ready(false)
@@ -60,6 +60,6 @@ export default function Editor({t}){
  <div role="status">{status}</div></div>
  <div className="panel preview"><div className="heading"><h3>{t('Live preview','पूर्वदृश्य')}</h3>{[0,1].map(i=><button key={i} aria-pressed={i===page} onClick={()=>turn(i)}>{t('Page ','पान ')}{i+1}</button>)}</div>
  <img src={images[page]} alt="PDF"/>
- <button disabled={!valid} onClick={()=>download(sample,'A+',new Date().toLocaleDateString('sv-SE'),o)}><Download size={16}/>{t('Sample PDF','नमुना पीडीएफ')}</button></div>
+ <button disabled={!valid} onClick={()=>download({...sample,age:ageOn(sample.dateOfBirth)},'A+',indiaDate(Date.now()),o)}><Download size={16}/>{t('Sample PDF','नमुना पीडीएफ')}</button></div>
  </div></div>
 }

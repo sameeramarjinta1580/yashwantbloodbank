@@ -1,4 +1,4 @@
-import {api,donor,failure,payload} from './api'
+import {api,donor,failure,payload,ageOn,birthBounds} from './api'
 import React,{useState,useRef} from 'react'
 import {Eye,Pencil,Trash2,FileDown,Download,X} from 'lucide-react'
 import excel from 'write-excel-file'
@@ -7,7 +7,7 @@ import {download,defaults} from './receipt'
 export default function Records({groups,t}){
  const [filters,set]=useState({}),[page,go]=useState(1),[row,select]=useState({}),[mode,change]=useState('')
  const dialog=useRef()
- const fields={name:t('Name','नाव'),phone:t('Mobile','मोबाईल'),group:t('Blood group','रक्तगट'),district:t('District','जिल्हा'),registered:t('Registered','नोंदणी दिनांक'),age:t('Age','वय'),gender:t('Gender','लिंग'),email:t('Email','ईमेल'),city:t('City','शहर'),state:t('State','राज्य'),before:t('Donated before?','पूर्वी रक्तदान केले आहे का?'),date:t('Last donation','शेवटचे रक्तदान'),urgent:t('Emergency availability','आपत्कालीन उपलब्धता')}
+ const fields={name:t('Name','नाव'),phone:t('Mobile','मोबाईल'),group:t('Blood group','रक्तगट'),district:t('District','जिल्हा'),registered:t('Registered','नोंदणी दिनांक'),dateOfBirth:t('Date of birth','जन्मतारीख'),age:t('Age at registration','नोंदणीवेळचे वय'),gender:t('Gender','लिंग'),email:t('Email','ईमेल'),city:t('City','शहर'),state:t('State','राज्य'),before:t('Donated before?','पूर्वी रक्तदान केले आहे का?'),urgent:t('Emergency availability','आपत्कालीन उपलब्धता')}
  const keys=Object.keys(fields)
  const answers=t(['Yes','No'],['होय','नाही'])
  const options={group:groups,gender:t(['Female','Male','Other','Prefer not to say'],['स्त्री','पुरुष','इतर','सांगू इच्छित नाही']),before:answers,urgent:answers}
@@ -79,9 +79,13 @@ export default function Records({groups,t}){
  </div>
  <dialog ref={dialog}><form onSubmit={save}>
  <div className="heading"><h3>{mode==='delete'?remove+' '+row.name+'?':mode==='edit'?edit:row.name}</h3><button type="button" aria-label="Close" onClick={()=>dialog.current.close()}><X size={18}/></button></div>
- {mode!=='delete'&&<div className="details">{keys.filter(k=>k!=='date'||row.before==='1').map(k=>{
- const props={value:row[k]||'',required:!['gender','email','date'].includes(k),onChange:e=>select({...row,[k]:e.target.value})}
- return <label key={k}>{fields[k]}{mode==='view'||k==='registered'?<div>{display(row,k)||'—'}</div>:options[k]?<select {...props}>{k==='gender'&&<option value="">—</option>}{options[k].map((v,i)=><option key={v} value={k==='group'?v:i+1}>{v}</option>)}</select>:<input {...props} name={k} type={({age:'number',date:'date',email:'email',phone:'tel'})[k]||'text'} min={k==='age'?1:undefined} max={k==='age'?120:k==='date'?row.registered:undefined} pattern={k==='phone'?'[6-9][0-9]{9}':'.*\\S.*'}/>}</label>
+ {mode!=='delete'&&<div className="details">{keys.map(k=>{
+ const props={value:row[k]||'',required:!['gender','email'].includes(k),onChange:e=>select({...row,[k]:e.target.value})}
+ if(k==='dateOfBirth'&&mode==='edit')return <label key={k}>{fields[k]}
+  <input name={k} type="date" {...birthBounds(row.registered)} value={row[k]} required={!row.legacyAge}
+   onChange={e=>select({...row,dateOfBirth:e.target.value,age:e.target.value?ageOn(e.target.value,row.registered):row.legacyAge})}/>
+ </label>
+ return <label key={k}>{fields[k]}{mode==='view'||k==='registered'||k==='age'?<div>{display(row,k)||'—'}</div>:options[k]?<select {...props}>{k==='gender'&&<option value="">—</option>}{options[k].map((v,i)=><option key={v} value={k==='group'?v:i+1}>{v}</option>)}</select>:<input {...props} name={k} type={({email:'email',phone:'tel'})[k]||'text'} pattern={k==='phone'?'[6-9][0-9]{9}':'.*\\S.*'}/>}</label>
  })}</div>}
  {mode!=='view'&&<button>{mode==='delete'?remove:t('Save changes','बदल जतन करा')}</button>}
  </form></dialog></div>

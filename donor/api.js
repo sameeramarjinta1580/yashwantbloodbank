@@ -14,16 +14,32 @@ export async function api(path,method='GET',data){
  if(res.status!==204)return res.json()
 }
 export const indiaDate=d=>new Date(d).toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
+// Compare ISO calendar dates without converting the birthday to a timestamp.
+export function ageOn(birth,day=indiaDate(Date.now())){
+ if(!birth||birth>day)return ''
+ const years=Number(day.slice(0,4))-Number(birth.slice(0,4))-(day.slice(5)<birth.slice(5)?1:0)
+ return years>=1&&years<=120?String(years):''
+}
+export function birthBounds(day){
+ const [year,month,date]=day.split('-').map(Number)
+ function limit(years,offset){
+  const y=year-years
+  const last=new Date(Date.UTC(y,month,0)).getUTCDate()
+  return new Date(Date.UTC(y,month-1,Math.min(date,last)+offset)).toISOString().slice(0,10)
+ }
+ return {min:limit(121,1),max:limit(1,0)}
+}
 const genders=[null,'FEMALE','MALE','OTHER','UNDISCLOSED']
 export function payload(d,group,consent){
- return {name:d.name.trim(),phone:d.phone,age:+d.age,group:group.replace('−','-'),email:d.email||null,
+ return {name:d.name.trim(),phone:d.phone,dateOfBirth:d.dateOfBirth||null,group:group.replace('−','-'),email:d.email||null,
  gender:genders[+d.gender||0],city:d.city.trim(),district:d.district.trim(),state:d.state.trim(),
- before:d.before==='1',date:d.before==='1'&&d.date?d.date:null,urgent:d.urgent==='1',consent}
+ before:d.before==='1',urgent:d.urgent==='1',consent}
 }
 export function donor(r){
  return {id:r.id,name:r.full_name,phone:r.mobile,age:String(r.age_at_registration),group:r.blood_group.replace('-','−'),
  email:r.email||'',gender:String(genders.indexOf(r.gender)||''),city:r.city,district:r.district,state:r.state,
- before:r.donated_before?'1':'2',urgent:r.emergency_available?'1':'2',date:r.last_donation?.slice(0,10)||'',
+ before:r.donated_before?'1':'2',urgent:r.emergency_available?'1':'2',dateOfBirth:r.date_of_birth?.slice(0,10)||'',
+ legacyAge:r.date_of_birth?'':String(r.age_at_registration),lastDonation:r.last_donation?.slice(0,10)||'',
  consent:!!r.contact_consent,registered:indiaDate(r.registered_at),template:r.template_id}
 }
 export function failure(e,t){

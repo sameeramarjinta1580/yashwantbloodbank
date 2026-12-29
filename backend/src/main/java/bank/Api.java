@@ -28,30 +28,34 @@ class Api {
  }
  record Donor(@NotBlank @Size(max=150) String name,
    @NotNull @Pattern(regexp="[6-9][0-9]{9}") String phone,
-   @Email @Size(max=254) String email,@Min(1) @Max(120) int age,
+   @Email @Size(max=254) String email,LocalDate dateOfBirth,
    @Pattern(regexp="FEMALE|MALE|OTHER|UNDISCLOSED") String gender,
    @NotNull @Pattern(regexp="(AB|A|B|O)[+-]|UNKNOWN") String group,
    @NotBlank @Size(max=120) String city,@NotBlank @Size(max=120) String district,
-   @NotBlank @Size(max=120) String state,@NotNull Boolean before,LocalDate date,
+   @NotBlank @Size(max=120) String state,@NotNull Boolean before,
    @NotNull Boolean urgent,@AssertTrue boolean consent){
   Donor{
    if(phone!=null)phone=phone.replace(" ","").replaceFirst("^\\+91","");
    if(group!=null)group=group.replace('−','-');
   }
-  @AssertTrue public boolean isHistoryValid(){
-   return date==null||(Boolean.TRUE.equals(before)&&date.getYear()>=1000&&!date.isAfter(LocalDate.now(INDIA)));
-  }
  }
- private Map<String,Object> parameters(Donor d){
+ static int completedYears(LocalDate birth,LocalDate registration){
+  if(birth==null)throw new ResponseStatusException(BAD_REQUEST);
+  int age=Period.between(birth,registration).getYears();
+  if(age<1||age>120)throw new ResponseStatusException(BAD_REQUEST);
+  return age;
+ }
+ private Map<String,Object> parameters(Donor d,int age){
   var values=new HashMap<String,Object>();
   var bean=new org.springframework.jdbc.core.namedparam.BeanPropertySqlParameterSource(d);
   for(var field:Donor.class.getRecordComponents())values.put(field.getName(),bean.getValue(field.getName()));
+  values.put("age",age);
   return values;
  }
  private static final String FIELDS="""
   full_name=:name,mobile=:phone,email=:email,age_at_registration=:age,gender=:gender,
   blood_group=:group,city=:city,district=:district,state=:state,donated_before=:before,
-  last_donation=:date,emergency_available=:urgent
+  date_of_birth=:dateOfBirth,emergency_available=:urgent
   """;
  @ExceptionHandler(DuplicateKeyException.class) @ResponseStatus(HttpStatus.CONFLICT)
  Map<String,String> duplicate(){return Map.of("message","Blood donor already exists");}
@@ -65,17 +69,29 @@ class Api {
  }
  @PostMapping("/register") @Transactional @ResponseStatus(CREATED)
  Map<String,Object> register(@Valid @RequestBody Donor d)throws Exception{
+  Instant now=Instant.now();
+  LocalDate day=now.atZone(INDIA).toLocalDate();
+  int age=completedYears(d.dateOfBirth,day);
   Template t=latest();
-  db.sql("INSERT INTO donors SET "+FIELDS+",contact_consent=1,template_id=:version")
-    .params(parameters(d)).param("version",t.id).update();
-  return template(t);
+  db.sql("INSERT INTO donors SET "+FIELDS+",contact_consent=1,template_id=:version,registered_at=:time")
+    .params(parameters(d,age)).param("version",t.id).param("time",Timestamp.from(now)).update();
+  var receipt=new HashMap<>(template(t));
+  receipt.put("age",age);
+  receipt.put("registered",day);
+  return receipt;
  }
  private void changed(int n){if(n==0)throw new ResponseStatusException(NOT_FOUND);}
- @PutMapping("/admin/donors/{id}") @ResponseStatus(NO_CONTENT)
+ @PutMapping("/admin/donors/{id}") @ResponseStatus(NO_CONTENT) @Transactional
  void edit(@PathVariable long id,@Valid @RequestBody Donor d){
-  changed(db.sql("UPDATE donors SET "+FIELDS+" WHERE id=:id AND contact_consent=1")
-    .params(parameters(d)).param("id",id).update());
+  var previous=db.sql("SELECT registered_at,age_at_registration,date_of_birth FROM donors WHERE id=? AND contact_consent=1 FOR UPDATE")
+    .param(id).query((rs,n)->new Previous(rs.getTimestamp(1).toInstant().atZone(INDIA).toLocalDate(),
+      rs.getInt(2),rs.getObject(3,LocalDate.class))).optional().orElseThrow(()->new ResponseStatusException(NOT_FOUND));
+  // Only pre-migration records can keep an unknown date of birth.
+  int age=d.dateOfBirth==null&&previous.birth==null?previous.age:completedYears(d.dateOfBirth,previous.day);
+  changed(db.sql("UPDATE donors SET "+FIELDS+",last_donation=IF(:before,last_donation,NULL) WHERE id=:id AND contact_consent=1")
+    .params(parameters(d,age)).param("id",id).update());
  }
+ private record Previous(LocalDate day,int age,LocalDate birth){}
  @DeleteMapping("/admin/donors/{id}") @ResponseStatus(NO_CONTENT)
  void delete(@PathVariable long id){changed(db.sql("DELETE FROM donors WHERE id=?").param(id).update());}
 

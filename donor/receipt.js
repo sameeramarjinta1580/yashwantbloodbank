@@ -30,7 +30,8 @@ export async function download(data,group,submitted,config=defaults){
  field(data.city,27,3,121)
  field(data.district,160,3,113)
  field(data.state,285,3,110)
- if(data.before==='1')field(date(data.date),160,4,103)
+ const useBirth=!!data.dateOfBirth
+ field(date(useBirth?data.dateOfBirth:data.lastDonation),160,4,103)
  function tick(x,y){
   c.lineWidth=1.45
   c.beginPath();c.moveTo(x+1,y+4);c.lineTo(x+3,y+6.5);c.lineTo(x+8,y);c.stroke()
@@ -41,9 +42,9 @@ export async function download(data,group,submitted,config=defaults){
  tick(data.consent===false?105:37,452)
  for(const index of [0,1]){
   if(index)c.clearRect(0,0,420,596)
-  await paint(c,index,config)
+  await paint(c,index,config,useBirth)
   const modified=index===0?['title','size','color','pledge']:['benefit1','benefit2','benefit3']
-  const flatten=config.image||config.left||(!index&&config.hidden.length)||modified.some(k=>config[k]!==defaults[k])
+  const flatten=config.image||config.left||(!index&&(useBirth||config.hidden.length))||modified.some(k=>config[k]!==defaults[k])
   if(flatten){
    c.globalCompositeOperation='destination-over'
    c.drawImage(await bases[index],0,0,420,595.28)
@@ -73,7 +74,7 @@ export const boxes=[[27,265,216],[255,265,140],[27,296,61],[100,296,96],[208,296
 export async function picture(src){
  const img=new Image();img.src=src;await img.decode();return img
 }
-export async function paint(c,index,o){
+export async function paint(c,index,o,useBirth=true){
  await document.fonts.load('700 12px "Noto Sans Devanagari Variable"','रक्तदान')
  c.fillStyle='white'
  if(o.left||o.image){
@@ -110,6 +111,14 @@ export async function paint(c,index,o){
  }
  if(!index){
   c.fillStyle='white'
+  // Replace the old printed label in the editor and new receipts only.
+  if(useBirth){
+   c.fillRect(159,390,105,16)
+   c.font='700 10px "Noto Sans Devanagari Variable"'
+   c.fillStyle='#512d1c'
+   c.fillText('जन्मतारीख',161,401.5)
+   c.fillStyle='white'
+  }
   for(const i of o.hidden){const [x,y,w]=boxes[i];c.fillRect(x-1,y,w+2,30)}
   if(['title','size','color'].some(k=>o[k]!==defaults[k])){
    c.fillRect(23,80,374,51);c.fillStyle=o.color

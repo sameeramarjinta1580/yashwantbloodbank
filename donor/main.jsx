@@ -1,5 +1,5 @@
 import Admin from './Admin'
-import {api,failure,payload,indiaDate} from './api' 
+import {api,failure,payload,indiaDate,ageOn,birthBounds} from './api'
 import {download,defaults} from './receipt'
 import React,{useState} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -17,8 +17,8 @@ function App(){
   const consent=e.currentTarget.elements.consent.checked
   wait(true);note('')
   try{
-   const result=await api('register','POST',payload(data,data.group==='9'?'UNKNOWN':rows[2][1],consent))
-   S({date:indiaDate(Date.now()),config:{...defaults,...result.config}});O(false);window.scrollTo(0,0)
+   const result=await api('register','POST',payload(data,data.group==='9'?'UNKNOWN':rows.group[1],consent))
+   S({date:result.registered,age:result.age,config:{...defaults,...result.config}});O(false);window.scrollTo(0,0)
   }catch(err){note(failure(err,t))}finally{wait(false)}
  }
  const [mr,M]=useState(false),[open,O]=useState(false),[data,D]=useState({}),[msg,S]=useState('')
@@ -26,9 +26,9 @@ function App(){
  const links=['','panchsutri.html','about.html','sanchalak-mandal.html','#initiatives','contact.html'].map((x,i)=><a key={i} href={url+x}>{t(['Home','Panchasutri','About Us','Our Board','Initiatives','Contact Us'],['मुख्यपृष्ठ','पंचसूत्री','आमच्याविषयी','संचालक मंडळ','उपक्रम','संपर्क करा'])[i]}</a>)
  const brand=<a className="brand" href={url}><img src={logo}/><div>यशवंत प्रतिष्ठान, रावेर<small>सेवा है यज्ञकुंड ।<br/>समिधा सम हम जले ।।</small></div></a>
  const today=indiaDate(Date.now())
- const rows=[]
+ const rows={}
  function field(name,label,hint='',opts={},choices){
- rows.push([label,choices?choices[data[name]-1]:data[name]])
+ rows[name]=[label,choices?choices[data[name]-1]:data[name]]
  const props={name,disabled:busy,maxLength:({email:254,name:150})[name]||120,required:true,value:data[name]||'',onChange:e=>{S('');D({...data,[name]:e.target.value})},...opts}
  return <label>{label}{props.required&&<b> *</b>}{choices?<select {...props}><option value="">{hint}</option>{choices.map((v,i)=><option key={i} value={i+1}>{v}</option>)}</select>:<input {...props} placeholder={hint}/>}</label>
  }
@@ -50,7 +50,11 @@ function App(){
  {field('name',t('Full name','पूर्ण नाव'),t('Enter full name','पूर्ण नाव लिहा'),{pattern:'.*\\S.*'})}
  {field('phone',t('Mobile number','मोबाईल क्रमांक'),t('10-digit mobile number','१० अंकी क्रमांक'),{type:'tel',pattern:'[6-9][0-9]{9}',maxLength:10})}
  {field('group',t('Blood group','रक्तगट'),t('Select blood group','रक्तगट निवडा'),{},['A+','A−','B+','B−','AB+','AB−','O+','O−',t("I don’t know",'माहित नाही')])}
- {field('age',t('Age in years','वय (वर्षे)'),'',{type:'number',min:1,max:120})}
+ <div className="birth">
+ {field('dateOfBirth',t('Date of birth','जन्मतारीख'),'',{type:'date',autoComplete:'bday',...birthBounds(today)})}
+ <label>{t('Age (years)','वय (वर्षे)')}
+ <input name="age" readOnly value={ageOn(data.dateOfBirth,today)} placeholder="—" aria-live="polite"/></label>
+ </div>
  {field('gender',t('Gender','लिंग'),t('Select gender','लिंग निवडा'),{required:false},t(['Female','Male','Other','Prefer not to say'],['स्त्री','पुरुष','इतर','सांगू इच्छित नाही']))}
  {field('email',t('Email address','ईमेल'),t('Optional','ऐच्छिक'),{type:'email',required:false})}
  </div>
@@ -58,7 +62,6 @@ function App(){
  {field('city',t('Village or city','गाव किंवा शहर'))}{field('district',t('District','जिल्हा'))}{field('state',t('State','राज्य'))}</div>
  <h2><HeartPulse/>{t('Donation details','रक्तदानाची माहिती')}</h2><div className="grid">
  {field('before',t('Donated blood before?','पूर्वी रक्तदान केले आहे का?'),t('Select','निवडा'),{},yes)}
- {data.before==='1'&&field('date',t('Last donation (optional)','शेवटचे रक्तदान (ऐच्छिक)'),' ',{type:'date',max:today,required:false})}
  {field('urgent',t('Available for emergencies?','आपत्कालीन रक्तदानासाठी उपलब्ध आहात का?'),t('Select','निवडा'),{},yes)}</div>
  <p><label><input name="consent" disabled={busy} required type="checkbox"/> {t('I agree to Yashwant Pratishthan storing my details and contacting me about blood donation.','यशवंत प्रतिष्ठानने माझी माहिती जतन करण्यास व रक्तदानासाठी संपर्क साधण्यास माझी संमती आहे.')} *</label></p>
  <p role="alert">{error}</p><button disabled={busy}>{t('Register as a donor','नोंदणी करा')} <ArrowRight size={18}/></button>
@@ -68,9 +71,9 @@ function App(){
  {admin ? <Admin t={t}/> : msg ? <main> <HeartPulse size={76}/>
  <h1>{t('Thank you, ','धन्यवाद, ')}{data.name}!</h1>
  <p>{t('Your willingness to donate blood could help someone in urgent need.','तुमच्या रक्तदानाच्या तयारीमुळे गरजू रुग्णाला वेळेत मदत मिळू शकते.')}</p>
- <div className="summary">{[rows[2],rows[6],rows[1]].map(([k,v])=><div key={k}>{k}<b>{v}</b></div>)}</div>
+ <div className="summary">{[rows.group,rows.city,rows.phone].map(([k,v])=><div key={k}>{k}<b>{v}</b></div>)}</div>
  <p>{t('Your registration has been saved. Download a copy for your records.','तुमची नोंदणी झाली आहे. तुमच्या नोंदीसाठी प्रत डाउनलोड करा.')}</p>
- <button onClick={()=>download(data,rows[2][1],msg.date,msg.config).catch(()=>alert(t('Download failed. Please retry.','पुन्हा प्रयत्न करा.')))}><Download size={19}/>{t('Download Marathi PDF','पीडीएफ डाउनलोड करा')}</button>
+ <button onClick={()=>download({...data,age:msg.age},rows.group[1],msg.date,msg.config).catch(()=>alert(t('Download failed. Please retry.','पुन्हा प्रयत्न करा.')))}><Download size={19}/>{t('Download Marathi PDF','पीडीएफ डाउनलोड करा')}</button>
  <button className="back" onClick={()=>{D({});S('');scrollTo(0,0)}}>{t('Back to registration','नोंदणी पृष्ठावर परत जा')}</button>
  </main> : registration}
  <footer><section>{brand}<div><a href={admin?'/':'/admindonor'}>{admin?t('Registration','नोंदणी'):t('Admin login','प्रशासक लॉगिन')}</a>{links}</div><div>{t('Kilbil Academy, Burhanpur Road, Raver, Jalgaon','किलबिल अकॅडमी, बर्हाणपूर रोड, रावेर, जि. जळगाव')}<a href="tel:+918208001565">+91 82080 01565</a><a href="tel:+919423986265">+91 94239 86265</a><a href="mailto:yashwantpratishthan@gmail.com">yashwantpratishthan@gmail.com</a></div></section></footer></div>
