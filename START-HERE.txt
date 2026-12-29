@@ -1,0 +1,2 @@
+Railway: read RAILWAY.md. Upload the extracted project root to a private Git repository. Keep Dockerfile, backend and donor together. The included .gitignore excludes the prebuilt registry.jar. Set the application root to the repository root. Connect MySQL as described in RAILWAY.md.
+Local: read README.md and run the included registry.jar with Java 21 and configured MySQL.

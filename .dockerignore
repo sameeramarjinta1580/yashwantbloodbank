@@ -1,0 +1,11 @@
+**
+!backend/
+!backend/pom.xml
+!backend/src/
+!backend/src/**
+!donor/
+!donor/*
+donor/node_modules
+donor/dist
+**/.env*
+!railway.properties
