@@ -1,4 +1,4 @@
-Derived postal office directory. Only names and PINs present in both snapshots are included. Taluks are historical. Verify before use.
+Derived postal office directory. Office names from indian-pincodes, talukas joined by office and PIN. Taluks are historical. Verify before use.
 https://www.npmjs.com/package/india-pincode-lookup 1.0.3 (MIT), Copyright (c) 2015 Mithun Sasidharan
 https://www.npmjs.com/package/indian-pincodes 1.1.0 (MIT)
 MIT License
