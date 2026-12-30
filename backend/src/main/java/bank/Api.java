@@ -31,10 +31,13 @@ class Api {
    @Email @Size(max=254) String email,LocalDate dateOfBirth,
    @Pattern(regexp="FEMALE|MALE|OTHER|UNDISCLOSED") String gender,
    @NotNull @Pattern(regexp="(AB|A|B|O)[+-]|UNKNOWN") String group,
+   @Size(max=255) String postalAddress, @Pattern(regexp=".+") @Size(max=120) String taluka,
+   @Pattern(regexp="[1-9][0-9]{5}") String pincode,
    @NotBlank @Size(max=120) String city,@NotBlank @Size(max=120) String district,
    @NotBlank @Size(max=120) String state,@NotNull Boolean before,
    @NotNull Boolean urgent,@AssertTrue boolean consent){
   Donor{
+   if(taluka!=null)taluka=taluka.strip();
    if(phone!=null)phone=phone.replace(" ","").replaceFirst("^\\+91","");
    if(group!=null)group=group.replace('−','-');
   }
@@ -55,7 +58,7 @@ class Api {
  private static final String FIELDS="""
   full_name=:name,mobile=:phone,email=:email,age_at_registration=:age,gender=:gender,
   blood_group=:group,city=:city,district=:district,state=:state,donated_before=:before,
-  date_of_birth=:dateOfBirth,emergency_available=:urgent
+  postal_address=:postalAddress,taluka=:taluka,pincode=:pincode,date_of_birth=:dateOfBirth,emergency_available=:urgent
   """;
  @ExceptionHandler(DuplicateKeyException.class) @ResponseStatus(HttpStatus.CONFLICT)
  Map<String,String> duplicate(){return Map.of("message","Blood donor already exists");}
@@ -69,6 +72,7 @@ class Api {
  }
  @PostMapping("/register") @Transactional @ResponseStatus(CREATED)
  Map<String,Object> register(@Valid @RequestBody Donor d)throws Exception{
+  if(d.taluka==null||d.pincode==null)throw new ResponseStatusException(BAD_REQUEST);
   Instant now=Instant.now();
   LocalDate day=now.atZone(INDIA).toLocalDate();
   int age=completedYears(d.dateOfBirth,day);
@@ -83,15 +87,17 @@ class Api {
  private void changed(int n){if(n==0)throw new ResponseStatusException(NOT_FOUND);}
  @PutMapping("/admin/donors/{id}") @ResponseStatus(NO_CONTENT) @Transactional
  void edit(@PathVariable long id,@Valid @RequestBody Donor d){
-  var previous=db.sql("SELECT registered_at,age_at_registration,date_of_birth FROM donors WHERE id=? AND contact_consent=1 FOR UPDATE")
+  var previous=db.sql("SELECT registered_at,age_at_registration,date_of_birth,taluka,pincode FROM donors WHERE id=? AND contact_consent=1 FOR UPDATE")
     .param(id).query((rs,n)->new Previous(rs.getTimestamp(1).toInstant().atZone(INDIA).toLocalDate(),
-      rs.getInt(2),rs.getObject(3,LocalDate.class))).optional().orElseThrow(()->new ResponseStatusException(NOT_FOUND));
+      rs.getInt(2),rs.getObject(3,LocalDate.class),rs.getString(4),rs.getString(5))).optional().orElseThrow(()->new ResponseStatusException(NOT_FOUND));
+  if((previous.taluka!=null && d.taluka==null)||(previous.pin!=null && d.pincode==null))
+   throw new ResponseStatusException(BAD_REQUEST);
   // Only pre-migration records can keep an unknown date of birth.
   int age=d.dateOfBirth==null&&previous.birth==null?previous.age:completedYears(d.dateOfBirth,previous.day);
   changed(db.sql("UPDATE donors SET "+FIELDS+",last_donation=IF(:before,last_donation,NULL) WHERE id=:id AND contact_consent=1")
     .params(parameters(d,age)).param("id",id).update());
  }
- private record Previous(LocalDate day,int age,LocalDate birth){}
+ private record Previous(LocalDate day,int age,LocalDate birth,String taluka,String pin){}
  @DeleteMapping("/admin/donors/{id}") @ResponseStatus(NO_CONTENT)
  void delete(@PathVariable long id){changed(db.sql("DELETE FROM donors WHERE id=?").param(id).update());}
 
@@ -105,6 +111,7 @@ class Api {
  @GetMapping("/admin/donors")
  Map<String,Object> list(@RequestParam(defaultValue="") String search,
   @RequestParam(defaultValue="") String group,@RequestParam(defaultValue="") String district,
+  @RequestParam(defaultValue="") String city,@RequestParam(defaultValue="") String taluka,
   @RequestParam(required=false) LocalDate date,@RequestParam(defaultValue="0") int page,
   @RequestParam(defaultValue="10") int size){
   if(page<0||size<1||size>100)throw new ResponseStatusException(BAD_REQUEST);
@@ -112,6 +119,8 @@ class Api {
   Map<String,Object> p=new HashMap<>();
   if(!search.isBlank()){where+=" AND (LOCATE(:q,full_name)>0 OR LOCATE(:q,mobile)>0)";p.put("q",search.strip());}
   if(!group.isBlank()){where+=" AND blood_group=:g";p.put("g",group.replace('−','-'));}
+  if(!city.isBlank()){where+=" AND city=:city";p.put("city",city);}
+  if(!taluka.isBlank()){where+=" AND taluka=:taluka";p.put("taluka",taluka);}
   if(!district.isBlank()){where+=" AND district=:district";p.put("district",district);}
   if(date!=null){
    where+=" AND registered_at>=:lo AND registered_at<:hi";
@@ -123,6 +132,12 @@ class Api {
   return Map.of("items",rows,"matches",matches,"total",db.sql("SELECT count(*) FROM donors").query(Long.class).single());
  }
 
+ @GetMapping("/admin/locations")
+ Map<String,List<String>> locations(){
+  return Map.of("city",db.sql("SELECT DISTINCT city FROM donors ORDER BY city").query(String.class).list(),
+    "taluka",db.sql("SELECT DISTINCT taluka FROM donors WHERE taluka IS NOT NULL ORDER BY taluka").query(String.class).list(),
+    "district",districts());
+ }
  @GetMapping("/admin/districts") List<String> districts(){return db.sql("SELECT DISTINCT district FROM donors ORDER BY district").query(String.class).list();}
  @GetMapping("/admin/dashboard")
  Map<String,Object> dashboard(){

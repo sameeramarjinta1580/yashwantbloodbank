@@ -32,12 +32,12 @@ export function birthBounds(day){
 const genders=[null,'FEMALE','MALE','OTHER','UNDISCLOSED']
 export function payload(d,group,consent){
  return {name:d.name.trim(),phone:d.phone,dateOfBirth:d.dateOfBirth||null,group:group.replace('−','-'),email:d.email||null,
- gender:genders[+d.gender||0],city:d.city.trim(),district:d.district.trim(),state:d.state.trim(),
+ gender:genders[+d.gender||0],city:d.city.trim(),postalAddress:d.postalAddress?.trim()||null,taluka:d.taluka?.trim()||null,pincode:d.pincode||null,district:d.district.trim(),state:d.state.trim(),
  before:d.before==='1',urgent:d.urgent==='1',consent}
 }
 export function donor(r){
  return {id:r.id,name:r.full_name,phone:r.mobile,age:String(r.age_at_registration),group:r.blood_group.replace('-','−'),
- email:r.email||'',gender:String(genders.indexOf(r.gender)||''),city:r.city,district:r.district,state:r.state,
+ email:r.email||'',gender:String(genders.indexOf(r.gender)||''),city:r.city,postalAddress:r.postal_address||"",taluka:r.taluka||"",pincode:r.pincode||"",legacyTaluka:!r.taluka,legacyPin:!r.pincode,district:r.district,state:r.state,
  before:r.donated_before?'1':'2',urgent:r.emergency_available?'1':'2',dateOfBirth:r.date_of_birth?.slice(0,10)||'',
  legacyAge:r.date_of_birth?'':String(r.age_at_registration),lastDonation:r.last_donation?.slice(0,10)||'',
  consent:!!r.contact_consent,registered:indiaDate(r.registered_at),template:r.template_id}

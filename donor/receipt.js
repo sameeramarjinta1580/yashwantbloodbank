@@ -43,15 +43,11 @@ export async function download(data,group,submitted,config=defaults){
  for(const index of [0,1]){
   if(index)c.clearRect(0,0,420,596)
   await paint(c,index,config,useBirth)
-  const modified=index===0?['title','size','color','pledge']:['benefit1','benefit2','benefit3']
-  const flatten=config.image||config.left||(!index&&(useBirth||config.hidden.length))||modified.some(k=>config[k]!==defaults[k])
-  if(flatten){
-   c.globalCompositeOperation='destination-over'
-   c.drawImage(await bases[index],0,0,420,595.28)
-   c.globalCompositeOperation='source-over'
-   pdf.removePage(index)
-   pdf.insertPage(index,[420,595.28])
-  }else if(index)continue
+  c.globalCompositeOperation='destination-over'
+  c.drawImage(await bases[index],0,0,420,595.28)
+  c.globalCompositeOperation='source-over'
+  pdf.removePage(index)
+  pdf.insertPage(index,[420,595.28])
   const page=pdf.getPage(index)
   const layer=await pdf.embedPng(canvas.toDataURL())
  page.drawImage(layer,{x:0,y:page.getHeight()-596,width:420,height:596})
@@ -62,7 +58,8 @@ export async function download(data,group,submitted,config=defaults){
  link.click()
  setTimeout(()=>URL.revokeObjectURL(link.href),60000)
 }
-import logo from './logo.jpg?inline'
+import header from './joint-header.png?inline'
+const banner=picture(header)
 export const defaults={
  title:'संकल्प पत्र',pledge:'मी स्वेच्छेने, कोणत्याही दबावाशिवाय, वैद्यकीयदृष्ट्या पात्र ठरल्यानंतर अधिकृत रक्तकेंद्राच्या मार्गदर्शनाखाली रक्तदान करण्याचा संकल्प करीत आहे. गरजू रुग्णांच्या मदतीसाठी शक्य तेव्हा रक्तदान करीन आणि इतरांनाही रक्तदानासाठी प्रेरित करीन.',
  benefit1:'अपघातग्रस्त, शस्त्रक्रिया होणारे रुग्ण, गंभीर अशक्तपणा आणि प्रसूतीतील रक्तस्राव अशा गरजांमध्ये रक्त उपयुक्त ठरते.',
@@ -77,18 +74,14 @@ export async function picture(src){
 export async function paint(c,index,o,useBirth=true){
  await document.fonts.load('700 12px "Noto Sans Devanagari Variable"','रक्तदान')
  c.fillStyle='white'
- if(o.left||o.image){
-  const img=await picture(o.image||logo)
-  c.fillRect(332,12,64,61)
-  if(o.left){
-   c.fillRect(20,16,230,55)
-   c.fillStyle='#983800';c.font='700 16px "Noto Sans Devanagari Variable"'
-   c.fillText('यशवंत प्रतिष्ठान, रावेर',96,42)
-   c.font='500 10px "Noto Sans Devanagari Variable"'
-   c.fillText(index?'रक्तदानाविषयी माहिती':'स्वेच्छा रक्तदान जनजागृती उपक्रम',96,61)
-  }
-  const scale=57/Math.max(img.width,img.height)
-  c.drawImage(img,(o.left?56:364)-img.width*scale/2,42-img.height*scale/2,img.width*scale,img.height*scale)
+ c.fillRect(0,0,420,80)
+ c.drawImage(await banner,31,0,358,80)
+ if(o.image){
+  const img=await picture(o.image)
+  const scale=Math.min(55/img.width,56/img.height)
+  const x=o.left?62:358
+  c.fillRect(x-28,20,56,54)
+  c.drawImage(img,x-img.width*scale/2,47-img.height*scale/2,img.width*scale,img.height*scale)
  }
  function paragraph(k,x,y,width,height,bg){
   if(o[k]===defaults[k])return

@@ -71,3 +71,53 @@
 .preview button[aria-pressed=false]{color:#703316;background:#fff0df}
 .preview h3{margin-right:auto;font-size:16px}
 @media(max-width:750px){.work{grid-template-columns:100%}.preview{position:static}}
+
+header{position:relative}
+nav.show{top:100%;z-index:5}
+.top{display:flex;gap:12px;align-items:center}
+.filters{grid-template-columns:1.35fr 1fr 1fr;gap:15px 18px}
+.filters .chosen{background:#fff5e6;border-color:#dd9a5b;color:#89330c;font-weight:600}
+.filters .clear{display:none}
+.records .clear{min-height:40px;justify-content:center}
+.records td:nth-child(2),.records th{white-space:nowrap}
+.records .tools button{padding:8px 6px}
+.records :is(td,th){padding:9px 6px}
+.records thead th:first-child{border-radius:7px 0 0 7px}
+.records thead th:last-child{border-radius:0 7px 7px 0}
+.records tbody tr:hover{background:#fffbf7}
+.records td:nth-child(2),.records td:nth-child(7){font-variant-numeric:tabular-nums}
+.records .note{font-size:13px;text-align:center;color:#77513b;margin:18px 0}
+.records button:disabled{opacity:.58}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #e47c24;outline-offset:2px}
+@media(max-width:1110px) and (min-width:961px){
+ .admin{grid-template-columns:179px minmax(0,1fr);gap:14px}
+ .rail{padding:7px}.rail button{padding:12px 6px;font-size:13px}
+ .rail .identity{font-size:15px}
+ .panel{padding:20px 14px}
+ .records :is(td,th){padding:8px 3px;font-size:12px}
+ .records .tools button{padding:7px 4px}
+}
+@media(max-width:800px){
+ .filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .top .clear{display:none}
+ .filters .clear{display:flex}
+ .records .tools button{padding:9px 11px}
+ .records td{font-size:14px;padding:8px 4px}
+ .records .panel{padding:16px 13px}
+ .panel .heading{gap:4px}
+ .records button{padding:10px}
+ .records table{margin-top:0}
+ .records .filters{margin:16px 0}
+ .records tr{padding:6px 10px}
+ .records td b{font-size:13px;padding:4px 8px}
+}
+@media(max-width:359px){
+ .records .panel{padding:12px 8px}
+ .records button{padding:8px 6px;font-size:12px}
+ .records .tools button{padding:9px}
+ .records .filters{gap:10px}
+ .records input:not([type=checkbox]),.records select{padding:0 4px;font-size:13px}
+ .records h3{font-size:14px}
+}
+
+.records table{table-layout:auto}.records td{max-width:125px}.records td:last-child{max-width:none}@media(max-width:800px){.records td{max-width:none}}

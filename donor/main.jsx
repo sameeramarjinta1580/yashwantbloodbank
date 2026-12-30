@@ -1,9 +1,10 @@
+import {Address,Questions} from './Address'
 import Admin from './Admin'
 import {api,failure,payload,indiaDate,ageOn,birthBounds} from './api'
 import {download,defaults} from './receipt'
 import React,{useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {UserRound,MapPin,HeartPulse,Languages,ArrowRight,Menu,Download} from 'lucide-react'
+import {UserRound,HeartPulse,Languages,ArrowRight,Menu,Download} from 'lucide-react'
 import logo from './logo.jpg'
 import '@fontsource-variable/noto-sans-devanagari'
 import './style.css'
@@ -32,10 +33,12 @@ function App(){
  const props={name,disabled:busy,maxLength:({email:254,name:150})[name]||120,required:true,value:data[name]||'',onChange:e=>{S('');D({...data,[name]:e.target.value})},...opts}
  return <label>{label}{props.required&&<b> *</b>}{choices?<select {...props}><option value="">{hint}</option>{choices.map((v,i)=><option key={i} value={i+1}>{v}</option>)}</select>:<input {...props} placeholder={hint}/>}</label>
  }
- const yes=[t('Yes','होय'),t('No','नाही')]
+
  const registration=<>
- <article><section><div><strong>✦　{t('YASHWANT PRATISHTHAN, RAVER','यशवंत प्रतिष्ठान, रावेर')}</strong>
- <h1>{t('Blood Donor Registration','रक्तदाता नोंदणी')}</h1>{t('Join our donor registry so we can reach you when someone needs blood.','गरजेच्या वेळी आम्हाला तुमच्याशी संपर्क साधता यावा यासाठी नोंदणी करा.')}</div>
+ <article><section><div>
+ <strong className="jubilee"><span aria-hidden="true">✦</span>{t('Celebrating 75 years of Vidya Bharti','विद्या भारतीच्या अमृत महोत्सवी वर्षानिमित्त')}</strong>
+ <div className="partners">{t('A joint initiative of Vidya Bharti and Yashwant Pratishthan, Raver',<>विद्या भारती व यशवंत प्रतिष्ठान, रावेर <span>यांच्या संयुक्त विद्यमाने</span></>)}</div>
+<h1>{t('Blood Donor Registration','रक्तदाता नोंदणी')}</h1>{t('Join our donor registry so we can reach you when someone needs blood.','गरजेच्या वेळी आम्हाला तुमच्याशी संपर्क साधता यावा यासाठी नोंदणी करा.')}</div>
  <svg viewBox="0 0 360 180" aria-hidden="true">
  <defs><linearGradient id="red" x2=".7" y2="1"><stop stopColor="#ff7956"/><stop offset="1" stopColor="#be131a"/></linearGradient></defs>
  {[70,81,92].map(r=><circle key={r} cx="190" cy="91" r={r} stroke="#ffc17255" strokeDasharray={r===81?'2 5':''} fill="none"/>)}
@@ -58,12 +61,10 @@ function App(){
  {field('gender',t('Gender','लिंग'),t('Select gender','लिंग निवडा'),{required:false},t(['Female','Male','Other','Prefer not to say'],['स्त्री','पुरुष','इतर','सांगू इच्छित नाही']))}
  {field('email',t('Email address','ईमेल'),t('Optional','ऐच्छिक'),{type:'email',required:false})}
  </div>
- <h2><MapPin/>{t('Location','पत्ता')}</h2><div className="grid">
- {field('city',t('Village or city','गाव किंवा शहर'))}{field('district',t('District','जिल्हा'))}{field('state',t('State','राज्य'))}</div>
- <h2><HeartPulse/>{t('Donation details','रक्तदानाची माहिती')}</h2><div className="grid">
- {field('before',t('Donated blood before?','पूर्वी रक्तदान केले आहे का?'),t('Select','निवडा'),{},yes)}
- {field('urgent',t('Available for emergencies?','आपत्कालीन रक्तदानासाठी उपलब्ध आहात का?'),t('Select','निवडा'),{},yes)}</div>
- <p><label><input name="consent" disabled={busy} required type="checkbox"/> {t('I agree to Yashwant Pratishthan storing my details and contacting me about blood donation.','यशवंत प्रतिष्ठानने माझी माहिती जतन करण्यास व रक्तदानासाठी संपर्क साधण्यास माझी संमती आहे.')} *</label></p>
+ <Address {...{data,D,t,busy}}/>
+ <h2><HeartPulse/>{t('Donation details','रक्तदानाची माहिती')}</h2>
+ <Questions {...{data,D,t,busy}}/>
+ <div className="consent"><label><input id="consent" name="consent" disabled={busy} required type="checkbox"/><span>{t('I agree to Yashwant Pratishthan storing my details and contacting me about blood donation.','यशवंत प्रतिष्ठानने माझी माहिती जतन करण्यास व रक्तदानासाठी संपर्क साधण्यास माझी संमती आहे.')} <b> *</b></span></label></div>
  <p role="alert">{error}</p><button disabled={busy}>{t('Register as a donor','नोंदणी करा')} <ArrowRight size={18}/></button>
 </form></>
  return <div lang={mr?'mr':'en'}>
@@ -71,11 +72,16 @@ function App(){
  {admin ? <Admin t={t}/> : msg ? <main> <HeartPulse size={76}/>
  <h1>{t('Thank you, ','धन्यवाद, ')}{data.name}!</h1>
  <p>{t('Your willingness to donate blood could help someone in urgent need.','तुमच्या रक्तदानाच्या तयारीमुळे गरजू रुग्णाला वेळेत मदत मिळू शकते.')}</p>
- <div className="summary">{[rows.group,rows.city,rows.phone].map(([k,v])=><div key={k}>{k}<b>{v}</b></div>)}</div>
+ <div className="summary">{[rows.group,[t('Village or city','गाव किंवा शहर'),data.city],rows.phone].map(([k,v])=><div key={k}>{k}<b>{v}</b></div>)}</div>
  <p>{t('Your registration has been saved. Download a copy for your records.','तुमची नोंदणी झाली आहे. तुमच्या नोंदीसाठी प्रत डाउनलोड करा.')}</p>
  <button onClick={()=>download({...data,age:msg.age},rows.group[1],msg.date,msg.config).catch(()=>alert(t('Download failed. Please retry.','पुन्हा प्रयत्न करा.')))}><Download size={19}/>{t('Download Marathi PDF','पीडीएफ डाउनलोड करा')}</button>
  <button className="back" onClick={()=>{D({});S('');scrollTo(0,0)}}>{t('Back to registration','नोंदणी पृष्ठावर परत जा')}</button>
  </main> : registration}
- <footer><section>{brand}<div><a href={admin?'/':'/admindonor'}>{admin?t('Registration','नोंदणी'):t('Admin login','प्रशासक लॉगिन')}</a>{links}</div><div>{t('Kilbil Academy, Burhanpur Road, Raver, Jalgaon','किलबिल अकॅडमी, बर्हाणपूर रोड, रावेर, जि. जळगाव')}<a href="tel:+918208001565">+91 82080 01565</a><a href="tel:+919423986265">+91 94239 86265</a><a href="mailto:yashwantpratishthan@gmail.com">yashwantpratishthan@gmail.com</a></div></section></footer></div>
+ <footer><section>{brand}<div><a href={admin?'/':'/admindonor'}>{admin?t('Registration','नोंदणी'):t('Admin login','प्रशासक लॉगिन')}</a>{links}</div><div>{t('Kilbil Academy, Burhanpur Road, Raver, Jalgaon','किलबिल अकॅडमी, बर्हाणपूर रोड, रावेर, जि. जळगाव')}<a href="tel:+918208001565">+91 82080 01565</a><a href="tel:+919423986265">+91 94239 86265</a><a href="mailto:yashwantpratishthan@gmail.com">yashwantpratishthan@gmail.com</a></div></section><div className="sites">
+<a href="https://vidyabharti.net/" target="_blank" rel="noopener noreferrer"><span>{t('Vidya Bharti Akhil Bhartiya Shiksha Sansthan','विद्या भारती अखिल भारतीय शिक्षा संस्थान')}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 3h6v6M21 3 10 14M10 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5"/></svg></a>
+<i aria-hidden="true"></i>
+<a href="https://ykbloodbank.com/yashwantpratistan/" target="_blank" rel="noopener noreferrer"><span>{t('Yashwant Pratishthan, Raver','यशवंत प्रतिष्ठान, रावेर')}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 3h6v6M21 3 10 14M10 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5"/></svg></a>
+</div>
+</footer></div>
 }
 createRoot(document.querySelector('#root')).render(<App/>)

@@ -14,3 +14,65 @@ main{width:min(740px,92%);margin:48px auto;background:white;border:1px solid #ef
 .birth input[type=date]{padding:0 8px}
 .birth input[readonly]{background:#fff5e6;border-color:#efd7b6;font-weight:bold;color:#733408;text-align:center}
 @media(max-width:360px){.birth{grid-template-columns:minmax(0,1fr) 82px;gap:6px}.birth input[type=date]{font-size:14px;padding:0 4px}}
+
+.jubilee{display:flex;gap:9px;align-items:center;font-size:17px;font-weight:700;letter-spacing:0;line-height:1.5;color:#ffcf76}
+.jubilee span{font-size:19px}
+.partners{color:#fff2de;font-size:18px;font-weight:500;line-height:1.5;margin:4px 0 14px;text-wrap:balance}
+.partners span{white-space:nowrap}
+article svg{flex-shrink:0}
+footer{padding-bottom:18px}
+footer .sites{width:min(1120px,92%);margin:30px auto 0;padding-top:16px;border-top:1px solid #f2c56e47;display:flex;align-items:center;justify-content:center;gap:30px}
+.sites a{color:#ffda94;display:inline-flex;align-items:center;gap:9px;font-size:16px;min-height:46px;line-height:1.55;font-weight:600}
+.sites a span{text-decoration:underline;text-decoration-color:#f2c56e99;text-underline-offset:5px;text-decoration-thickness:1px}
+.sites a:hover,.sites a:focus-visible{color:white}
+.sites i{width:1px;height:20px;background:#f2c56e60}
+.sites svg{width:17px;height:17px;flex-shrink:0}
+footer a:focus-visible{outline:2px solid #ffda94;outline-offset:3px}
+#admin{display:block}
+@media(max-width:990px){
+ footer .sites{justify-content:start;gap:16px}
+ .sites a{font-size:15px}
+}
+@media(max-width:680px){
+ footer .sites{display:grid;grid-template-columns:1fr;gap:0;margin-top:20px;padding-top:10px}
+ .sites i{display:none}
+ .sites a{justify-content:space-between;min-height:49px;padding:5px 0}
+ .preview{font-size:14px}
+ .preview b{font-size:17px}
+ .preview button{padding:7px 10px}
+}
+.question{display:grid;grid-template-columns:minmax(0,1fr) minmax(268px,32%);align-items:center;gap:24px;padding:20px 0;border-top:1px solid #f1dfcd}
+.prompt{display:flex;align-items:center;gap:15px;font-size:18px;line-height:1.5;font-weight:600}
+.number{flex:0 0 34px;line-height:34px;border-radius:50%;background:#fff1df;color:#963a0b;text-align:center;font-size:17px;font-weight:700}
+.options{display:grid;grid-template-columns:1fr 1fr;background:#fff8ef;border:1px solid #e1cdb8;padding:4px;gap:4px;border-radius:45px;position:relative}
+.options:before{content:"";display:block;position:absolute;top:28%;bottom:28%;left:50%;width:1px;background:#dfc9b4}
+.options:has(:checked):before{display:none}
+.options label{position:relative;cursor:pointer;display:block;touch-action:manipulation}
+.options input[type=radio]{position:absolute;width:1px;height:1px;opacity:0;margin:0;padding:0;top:50%;left:50%}
+.choice{min-height:50px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:40px;font-size:18px;color:#552813;font-weight:600}
+.choice svg{width:21px;height:21px;fill:none;stroke:currentColor;flex-shrink:0;display:none}
+input:checked+.choice{background:#a43b0b;color:white;font-weight:700}
+input:checked+.choice svg{display:block}
+input:focus-visible+.choice,button:focus-visible,#consent:focus-visible{outline:3px solid #bf661a;outline-offset:2px}
+@media(hover:hover){.options label:hover input:not(:checked)+.choice{background:#ffeacd}}
+.consent{border-top:1px solid #f1dfcd;padding-top:21px}
+.consent label{display:flex;cursor:pointer;line-height:1.65;align-items:start;gap:11px;color:#50301d;font-size:15px;font-weight:500}
+#consent{width:21px;height:21px;flex-shrink:0;margin:1px 0 0;accent-color:#a43b0b;cursor:pointer}
+@media(max-width:800px){
+.question{grid-template-columns:1fr;gap:12px;padding:19px 0}
+.prompt{font-size:17px;gap:10px}
+.number{flex-basis:28px;line-height:28px;font-size:15px}
+.options{width:100%;max-width:460px}
+}
+
+@media(max-width:680px){
+ .jubilee{font-size:15px;gap:6px}.jubilee span{font-size:16px}
+ .partners{font-size:16px;line-height:1.45;margin:5px 0 16px}.partners span{display:block}
+ .prompt{font-size:16px;align-items:baseline}.question{gap:10px;padding:16px 0}
+ .consent{padding-top:18px}.consent label{font-size:15px;line-height:1.55}
+}
+.hint{color:#694832;margin:-6px 0 18px;font-size:16px;line-height:1.5}
+.slot{position:relative;display:block}
+.slot svg{position:absolute;top:calc(50% - 9px);right:12px;color:#9a400f;pointer-events:none}
+.slot.filled input{background:#fff5e6;border-color:#efd7b6;color:#733408;padding-right:38px;font-weight:600}
+.addressStatus:not(:empty){margin-top:18px;color:#704123}
